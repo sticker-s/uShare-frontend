@@ -22,7 +22,13 @@ export default function CreateRoom({ onRoomCreated }) {
 
       const autoRoomKey = generateRandomRoomKey();
       saveRoomKey(autoRoomKey);
-      saveAuthData(res.rawToken, res.roomId, res.ownerDevice.name, res.ownerDevice.role);
+      saveAuthData(
+        res.rawToken,
+        res.roomId,
+        res.ownerDevice.name,
+        res.ownerDevice.role,
+        res.roomName || roomName
+      );
 
       if (onRoomCreated) {
         onRoomCreated();

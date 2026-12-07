@@ -1,8 +1,8 @@
 import { useCallback, useState, useEffect } from "react";
-import { clearAuthData, getAuthData } from "../utils/storage";
+import { dropActiveMembership, getAuthData } from "../utils/storage";
 import { apiFetch } from "../api/client";
 
-export default function DeviceList({ onDeviceKicked }) {
+export default function DeviceList({ onDeviceKicked, onRoomNamed }) {
   const [devices, setDevices] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -19,13 +19,14 @@ export default function DeviceList({ onDeviceKicked }) {
       const list = res.devices || [];
       setDevices(list);
       setError("");
+      if (res.roomName && onRoomNamed) onRoomNamed(res.roomName);
     } catch (err) {
       if (
         err.message.includes("401") ||
         err.message.includes("403") ||
         err.message.toLowerCase().includes("unauthorized")
       ) {
-        clearAuthData();
+        dropActiveMembership();
         window.location.reload();
       } else {
         setError(err.message);
@@ -33,7 +34,7 @@ export default function DeviceList({ onDeviceKicked }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onRoomNamed]);
 
   useEffect(() => {
     fetchDevices();
@@ -80,10 +81,10 @@ export default function DeviceList({ onDeviceKicked }) {
   };
 
   return (
-    <section className="card">
+    <section className="card participants-card">
       <div className="card-header">
         <div className="device-header-title">
-          <h3 className="card-title">Connected Devices</h3>
+          <h3 className="card-title">Participants</h3>
           <span className="badge">{devices.length}</span>
         </div>
         <button type="button" className="btn btn-ghost" onClick={fetchDevices}>

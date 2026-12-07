@@ -83,10 +83,10 @@ export default function ItemFeed({ refreshTrigger }) {
   };
 
   return (
-    <section className="card">
+    <section className="card feed-card">
       <div className="card-header">
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <h3 className="card-title">Room Feed</h3>
+          <h3 className="card-title">Chat</h3>
           <span className="badge">{items.length}</span>
         </div>
         <button className="btn btn-ghost" onClick={fetchItems}>
@@ -99,7 +99,7 @@ export default function ItemFeed({ refreshTrigger }) {
         <p className="empty-state">Loading items...</p>
       )}
       {!loading && items.length === 0 && (
-        <p className="empty-state">Nothing shared yet. Drop a note or link above.</p>
+        <p className="empty-state">Nothing shared yet. Send a note, link, or file from the left.</p>
       )}
 
       <ul className="feed-list">

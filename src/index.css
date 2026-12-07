@@ -73,6 +73,12 @@
   padding: 0;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg);
@@ -83,9 +89,17 @@ body {
 }
 
 .app-shell {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  width: 100%;
+  min-height: 100%;
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+.app-shell.is-room {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 1rem 1rem;
+  overflow: hidden;
 }
 
 /* Header & Theme Switcher */
@@ -94,8 +108,33 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
+}
+
+.is-room .app-header {
+  margin-bottom: 0.85rem;
+  flex-shrink: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-left: auto;
+}
+
+.header-room {
+  min-width: 0;
+}
+
+.room-id-chip {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brand {
@@ -478,7 +517,161 @@ textarea {
   margin: 1rem 0;
 }
 
+.home-main {
+  width: 100%;
+}
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.home-rooms,
+.home-panel {
+  min-width: 0;
+}
+
+.room-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.85rem;
+}
+
+.room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.room-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.room-card-name {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.room-card-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.room-card-id {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-card-actions {
+  margin-top: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.room-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr) minmax(280px, 340px);
+  gap: 1rem;
+}
+
+.room-rail {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.room-rail-right .participants-card {
+  flex: 1;
+}
+
+.room-chat {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.feed-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-card .feed-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.participants-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.participants-card .request-list {
+  min-height: 0;
+  overflow: auto;
+}
+
+.room-rail .field-row {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 1100px) {
+  .room-workspace {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(240px, 280px);
+  }
+}
+
+@media (max-width: 860px) {
+  .app-shell.is-room {
+    height: auto;
+    overflow: visible;
+  }
+
+  .home-layout,
+  .room-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .room-chat {
+    min-height: 60vh;
+  }
+
+  .room-rail {
+    overflow: visible;
+  }
+
+  .feed-card {
+    min-height: 60vh;
+  }
+}
+
 @media (max-width: 480px) {
+  .app-shell {
+    padding: 1rem 0.85rem 2rem;
+  }
+
   .field-row {
     grid-template-columns: 1fr;
   }
