@@ -2,9 +2,24 @@ import { useState } from "react";
 import CreateRoom from "./CreateRoom";
 import JoinRoom from "./JoinRoom";
 
-export default function Home({ memberships, onOpen, onForget, onSessionChange }) {
+export default function Home({ memberships, onOpen, onForget, onKillRoom, onSessionChange }) {
   const [panel, setPanel] = useState("create");
   const [confirmingId, setConfirmingId] = useState(null);
+  const [killingId, setKillingId] = useState(null);
+  const [error, setError] = useState("");
+
+  const handleKillConfirm = async (room) => {
+    setError("");
+    setConfirmingId(null);
+    setKillingId(room.roomId);
+    try {
+      await onKillRoom(room);
+    } catch (err) {
+      setError(err.message || "Failed to kill room");
+    } finally {
+      setKillingId(null);
+    }
+  };
 
   return (
     <div className="home-layout">
@@ -19,12 +34,17 @@ export default function Home({ memberships, onOpen, onForget, onSessionChange })
           <span className="badge">{memberships.length}</span>
         </div>
 
+        {error && <p className="alert-error">{error}</p>}
+
         {memberships.length === 0 ? (
           <p className="empty-state">No rooms on this device yet. Create one or join with a pairing code.</p>
         ) : (
           <ul className="room-grid">
             {memberships.map((room) => {
               const armed = confirmingId === room.roomId;
+              const isOwner = room.role === "owner";
+              const isKilling = killingId === room.roomId;
+
               return (
                 <li key={room.roomId} className="room-card">
                   <div className="room-card-top">
@@ -37,11 +57,46 @@ export default function Home({ memberships, onOpen, onForget, onSessionChange })
                     <button
                       type="button"
                       className="btn btn-primary"
+                      disabled={isKilling}
                       onClick={() => onOpen(room.roomId)}
                     >
                       Open
                     </button>
-                    {armed ? (
+
+                    {isOwner ? (
+                      armed ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            disabled={isKilling}
+                            onClick={() => handleKillConfirm(room)}
+                          >
+                            {isKilling ? "Killing..." : "Confirm Kill"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            disabled={isKilling}
+                            onClick={() => setConfirmingId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          disabled={isKilling}
+                          onClick={() => {
+                            setError("");
+                            setConfirmingId(room.roomId);
+                          }}
+                        >
+                          {isKilling ? "Killing..." : "Kill Room"}
+                        </button>
+                      )
+                    ) : armed ? (
                       <>
                         <button
                           type="button"
@@ -65,7 +120,10 @@ export default function Home({ memberships, onOpen, onForget, onSessionChange })
                       <button
                         type="button"
                         className="btn btn-ghost"
-                        onClick={() => setConfirmingId(room.roomId)}
+                        onClick={() => {
+                          setError("");
+                          setConfirmingId(room.roomId);
+                        }}
                       >
                         Forget
                       </button>

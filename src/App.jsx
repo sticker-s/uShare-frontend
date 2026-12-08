@@ -6,35 +6,60 @@ import {
   forgetMembership,
   updateMembershipName,
 } from "./utils/storage";
+import { apiFetch } from "./api/client";
 import Home from "./components/Home";
 import PairingManager from "./components/PairingManager";
 import ShareTextLink from "./components/ShareTextLink";
 import ItemFeed from "./components/ItemFeed";
 import FileUpload from "./components/FileUpload";
 import DeviceList from "./components/DeviceList";
-
-const THEMES = [
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-  { id: "sepia", label: "Sepia" },
-  { id: "midnight", label: "Midnight" },
-];
+import ThemeDropdown from "./components/ThemeDropdown";
 
 export default function App() {
   const [memberships, setMemberships] = useState(() => getMemberships());
   const [activeRoomId, setActiveRoomId] = useState(() => getActiveRoomId());
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [theme, setTheme] = useState(() => localStorage.getItem("ushare_theme") || "light");
+  const [killedRoomModal, setKilledRoomModal] = useState(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("ushare_theme", theme);
   }, [theme]);
 
-  const syncSession = () => {
+  const syncSession = useCallback(() => {
     setMemberships(getMemberships());
     setActiveRoomId(getActiveRoomId());
-  };
+  }, []);
+
+  useEffect(() => {
+    const handleRoomKilled = (e) => {
+      const { roomId, roomName } = e.detail || {};
+      const targetId = roomId || getActiveRoomId();
+      if (targetId) {
+        forgetMembership(targetId);
+      }
+      setActiveRoom(null);
+      syncSession();
+      setKilledRoomModal({ roomName: roomName || "This room" });
+    };
+
+    const handleDeviceRevoked = (e) => {
+      const targetId = e.detail?.roomId || getActiveRoomId();
+      if (targetId) {
+        forgetMembership(targetId);
+      }
+      setActiveRoom(null);
+      syncSession();
+    };
+
+    window.addEventListener("ushare:room-killed", handleRoomKilled);
+    window.addEventListener("ushare:device-revoked", handleDeviceRevoked);
+    return () => {
+      window.removeEventListener("ushare:room-killed", handleRoomKilled);
+      window.removeEventListener("ushare:device-revoked", handleDeviceRevoked);
+    };
+  }, [syncSession]);
 
   const handleGoHome = () => {
     setActiveRoom(null);
@@ -48,6 +73,24 @@ export default function App() {
 
   const handleForgetRoom = (roomId) => {
     forgetMembership(roomId);
+    syncSession();
+  };
+
+  const handleKillRoom = async (room) => {
+    try {
+      await apiFetch(`/rooms/${room.roomId}`, {
+        method: "DELETE",
+        headers: {
+          "x-device-token": room.token,
+        },
+      });
+    } catch (err) {
+      // If the room or token was already removed/killed, clean up local membership anyway
+      if (![401, 404, 410].includes(err.status)) {
+        throw err;
+      }
+    }
+    forgetMembership(room.roomId);
     syncSession();
   };
 
@@ -94,18 +137,7 @@ export default function App() {
               Home
             </button>
           )}
-          <div className="theme-switcher" role="group" aria-label="Theme mode">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`theme-btn ${theme === t.id ? "active" : ""}`}
-                onClick={() => setTheme(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <ThemeDropdown theme={theme} onChange={setTheme} />
         </div>
       </header>
 
@@ -131,9 +163,31 @@ export default function App() {
             memberships={memberships}
             onOpen={handleOpenRoom}
             onForget={handleForgetRoom}
+            onKillRoom={handleKillRoom}
             onSessionChange={syncSession}
           />
         </main>
+      )}
+
+      {killedRoomModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="killed-modal-title">
+          <div className="card modal-card">
+            <div className="modal-icon" aria-hidden="true">✕</div>
+            <h2 id="killed-modal-title" className="modal-title">
+              Room killed by owner
+            </h2>
+            <p className="modal-description">
+              <strong>{killedRoomModal.roomName}</strong> was closed by the room owner and its shared items were removed.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary modal-action"
+              onClick={() => setKilledRoomModal(null)}
+            >
+              Go to Home
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

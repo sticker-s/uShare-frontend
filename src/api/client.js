@@ -1,4 +1,4 @@
-import { getAuthData } from "../utils/storage";
+import { getActiveRoomId, getAuthData } from "../utils/storage";
 
 const BASE_URL = 'http://localhost:3000/api';
 
@@ -10,19 +10,41 @@ export const apiFetch = async (endpoint, options = {}) => {
         ...(options.headers || {}),
     };
 
-    if (token) {
+    if (token && !headers['x-device-token']) {
         headers['x-device-token'] = token;
     }
 
-    const reponse = await fetch(`${BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
         headers,
     });
 
-    const data = await reponse.json();
+    const data = await response.json();
 
-    if (!reponse.ok) {
-        throw new Error(data.error || 'API Request Failed');
+    if (!response.ok) {
+        const activeRoomId = getActiveRoomId();
+        if (activeRoomId && response.status === 410 && data.code === 'ROOM_KILLED') {
+            window.dispatchEvent(
+                new CustomEvent('ushare:room-killed', {
+                    detail: {
+                        roomId: activeRoomId,
+                        roomName: data.roomName || 'Room',
+                    },
+                })
+            );
+        } else if (activeRoomId && response.status === 401 && data.code === 'DEVICE_REVOKED') {
+            window.dispatchEvent(
+                new CustomEvent('ushare:device-revoked', {
+                    detail: { roomId: activeRoomId },
+                })
+            );
+        }
+
+        const err = new Error(data.error || 'API Request Failed');
+        err.status = response.status;
+        err.code = data.code;
+        err.data = data;
+        throw err;
     }
     return data;
 };

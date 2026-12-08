@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect } from "react";
-import { dropActiveMembership, getAuthData } from "../utils/storage";
+import { getAuthData } from "../utils/storage";
 import { apiFetch } from "../api/client";
 
 export default function DeviceList({ onDeviceKicked, onRoomNamed }) {
@@ -21,14 +21,7 @@ export default function DeviceList({ onDeviceKicked, onRoomNamed }) {
       setError("");
       if (res.roomName && onRoomNamed) onRoomNamed(res.roomName);
     } catch (err) {
-      if (
-        err.message.includes("401") ||
-        err.message.includes("403") ||
-        err.message.toLowerCase().includes("unauthorized")
-      ) {
-        dropActiveMembership();
-        window.location.reload();
-      } else {
+      if (err.code !== "ROOM_KILLED" && err.code !== "DEVICE_REVOKED") {
         setError(err.message);
       }
     } finally {
