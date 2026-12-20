@@ -1,6 +1,6 @@
 import { getActiveRoomId, getAuthData } from "../utils/storage";
 
-const BASE_URL = 'http://localhost:3000/api';
+const BASE_URL = 'https://ushare-backend-f0j1.onrender.com';
 
 export const apiFetch = async (endpoint, options = {}) => {
     const { token } = getAuthData();
