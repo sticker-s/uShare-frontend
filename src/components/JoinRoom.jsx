@@ -41,10 +41,10 @@ export default function JoinRoom({ onJoined, onCancel }) {
         if (res.status === "approved") {
           clearInterval(pollingRef.current);
           setStatus("approved");
+          saveAuthData(res.deviceToken, res.roomId, deviceName, "member", res.roomName);
           if (res.roomKey) {
             saveRoomKey(res.roomKey);
           }
-          saveAuthData(res.deviceToken, res.roomId, deviceName, "member", res.roomName);
           if (onJoined) onJoined();
         } else if (res.status === "rejected") {
           clearInterval(pollingRef.current);

@@ -119,6 +119,7 @@ export default function FileUpload({ onFileUploaded }) {
         method: "POST",
         body: JSON.stringify({
           cloudUrl: cloudData.secure_url,
+          publicId: cloudData.public_id,
         }),
       });
 
